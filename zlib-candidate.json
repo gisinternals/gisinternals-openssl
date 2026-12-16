@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "gisinternals/gisinternals-zlib",
+  "recipeCommit": "ed9a5ceab584f9d82f3b872712d7810ffcec6d46d3f2142511cc758fe22e0d6c",
+  "runId": 49801081032,
+  "runAttempt": 2,
+  "artifactId": 17001490619,
+  "artifactSha256": "ee3c167557eb30105f62eb1827017bc6ba43b965a7b3ec530fb5c5951e2366a0",
+  "candidateSha256": "bca5902e10a78c2bf695dead97171b4b2094b5068af25b482a37fb2e808385c7",
+  "version": "1.4",
+  "revision": 1,
+  "profile": "msvc-v143-md-shared",
+  "targets": {
+    "win-x86": {
+      "archiveSha256": "eb174fffbf1c42334d1fe186fb4ae1ecbc3d69dd74fcce25d6c46475097db00b",
+      "sbomSha256": "d97d34c1b2fbdd68b597841ae96617fc21a75bcfa64b3e55d456db64cb747a6e",
+      "dllSha256": "66e9a50da97eb2b90425d8f5a13c514e36c06813c43acd049e91f1586d9b6e12"
+    },
+    "win-x64": {
+      "archiveSha256": "6dc1945ee5eec09f5505a21f64ddd95ad5c6facafe66dceb375ca0065c66a074",
+      "sbomSha256": "ca0760378c0fb46c3a3e3bc1911047febb588194b02440989aa8aad58e5de0e1",
+      "dllSha256": "6a8359fb460f932c255b790469cdf2f775083c2e3f57e4880acc0b107e4467d9"
+    }
+  }
+}

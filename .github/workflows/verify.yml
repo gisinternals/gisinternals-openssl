@@ -1,0 +1,75 @@
+name: Verify Windows OpenSSL with zlib
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  integration:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: win-x86
+            vcvars: vcvars32.bat
+          - target: win-x64
+            vcvars: vcvars64.bat
+
+    steps:
+      - name: Check out the OpenSSL recipe
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Test libcrypto import verification
+        shell: pwsh
+        run: ./tests/Test-OpenSslImports.ps1
+
+      - name: Retrieve the pinned zlib artifact and verifier
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Get-ZlibCandidate.ps1 -Destination "$env:RUNNER_TEMP\inputs"
+
+      - name: Prepare the pinned validator and NASM
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'tools'
+          $validator = & "$env:RUNNER_TEMP\inputs\recipe\scripts\Get-CycloneDxValidator.ps1" -OutputDirectory $tools
+          "CYCLONEDX_VALIDATOR=$validator" >> $env:GITHUB_ENV
+          $zip = Join-Path $tools 'nasm.zip'
+          Invoke-WebRequest 'https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/nasm-2.16.03-win64.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6') {
+            throw 'NASM archive SHA-256 mismatch.'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $tools
+          "$tools\nasm-2.16.03" >> $env:GITHUB_PATH
+
+      - name: Verify both SDKs and reject changed or swapped inputs
+        if: matrix.target == 'win-x64'
+        shell: pwsh
+        run: |
+          ./tests/Test-ZlibSdkInput.ps1 -CandidateDirectory "$env:RUNNER_TEMP\inputs\candidate" `
+            -ZlibRecipe "$env:RUNNER_TEMP\inputs\recipe" -ValidatorPath $env:CYCLONEDX_VALIDATOR
+
+      - name: Build, probe and test OpenSSL
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\${{ matrix.vcvars }}"
+          if errorlevel 1 exit /b 1
+          pwsh -NoLogo -NoProfile -File scripts\Build-OpenSsl.ps1 -Target ${{ matrix.target }} -InputRoot "%RUNNER_TEMP%\inputs" -ValidatorPath "%CYCLONEDX_VALIDATOR%" -OutputRoot "%RUNNER_TEMP%\build"
+
+      - name: Record integration evidence
+        shell: pwsh
+        run: |
+          $json = Get-Content -LiteralPath "$env:RUNNER_TEMP\build\integration-report.json" -Raw
+          Write-Output $json
+          @('### ${{ matrix.target }}', '```json', $json, '```') >> $env:GITHUB_STEP_SUMMARY
