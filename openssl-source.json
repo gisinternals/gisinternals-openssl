@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/openssl/openssl.git",
+  "version": "3.5.10",
+  "tag": "openssl-3.5.10",
+  "commit": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+  "objectFormat": "sha1"
+}
